@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ayubridge-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ayubridge}
+      POSTGRES_USER: ${POSTGRES_USER:-ayubridge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ayubridge_dev_pass}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ayubridge_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ayubridge} -d ${POSTGRES_DB:-ayubridge}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ayubridge-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      SECRET_KEY: ${SECRET_KEY:-replace-with-secure-random-secret-key-at-least-32-chars}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-ayubridge}:${POSTGRES_PASSWORD:-ayubridge_dev_pass}@postgres:5432/${POSTGRES_DB:-ayubridge}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      WHO_ICD11_CLIENT_ID: ${WHO_ICD11_CLIENT_ID:-}
+      WHO_ICD11_CLIENT_SECRET: ${WHO_ICD11_CLIENT_SECRET:-}
+      NAMASTE_DATASET_PATH: ${NAMASTE_DATASET_PATH:-}
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    container_name: ayubridge-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  ayubridge_pgdata:

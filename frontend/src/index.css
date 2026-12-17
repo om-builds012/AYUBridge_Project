@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+.ayubridge-grid-bg {
+  background-image: radial-gradient(rgba(29, 138, 123, 0.12) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
